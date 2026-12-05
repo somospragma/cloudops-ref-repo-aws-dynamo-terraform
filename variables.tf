@@ -155,20 +155,29 @@ variable "dynamo_config" {
 
     # Lambda Triggers (DynamoDB Streams → Lambda)
     lambda_triggers = optional(list(object({
-      function_name                      = string                    # ARN o nombre de la función Lambda
+      function_name                      = string                     # ARN o nombre de la función Lambda
       starting_position                  = optional(string, "LATEST") # LATEST | TRIM_HORIZON
       enabled                            = optional(bool, true)
-      batch_size                         = optional(number, 100)      # 1-10000
-      maximum_batching_window_in_seconds = optional(number, 0)        # 0-300
-      parallelization_factor             = optional(number, 1)        # 1-10
-      maximum_record_age_in_seconds      = optional(number, -1)       # -1 o 60-604800
-      maximum_retry_attempts             = optional(number, -1)       # -1 o 0-10000
+      batch_size                         = optional(number, 100) # 1-10000
+      maximum_batching_window_in_seconds = optional(number, 0)   # 0-300
+      parallelization_factor             = optional(number, 1)   # 1-10
+      maximum_record_age_in_seconds      = optional(number, -1)  # -1 o 60-604800
+      maximum_retry_attempts             = optional(number, -1)  # -1 o 0-10000
       bisect_batch_on_function_error     = optional(bool, false)
       tumbling_window_in_seconds         = optional(number, 0)        # 0-900
       function_response_types            = optional(list(string), []) # ["ReportBatchItemFailures"]
       destination_on_failure_arn         = optional(string, "")       # ARN de SQS/SNS para DLQ
       filter_pattern                     = optional(string, "")       # Patrón de filtrado de eventos
     })), [])
+
+    # Timeouts de operaciones sobre la tabla (opcional)
+    # Útil para tablas con muchos GSI, cuya creación/actualización puede superar los defaults del provider.
+    # Formato de duración de Go: "30m", "1h", "90s". Sin definir: el provider usa sus defaults.
+    timeouts = optional(object({
+      create = optional(string)
+      update = optional(string)
+      delete = optional(string)
+    }))
 
     functionality   = string
     additional_tags = optional(map(string), {})
@@ -514,5 +523,17 @@ variable "dynamo_config" {
       ]
     ]))
     error_message = "Lambda trigger maximum_retry_attempts must be -1 (forever) or between 0 and 10000."
+  }
+
+  # ── Timeouts validations ──
+
+  validation {
+    condition = alltrue(flatten([
+      for k, v in var.dynamo_config : [
+        for t in(v.timeouts == null ? [] : [v.timeouts.create, v.timeouts.update, v.timeouts.delete]) :
+        t == null ? true : can(regex("^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$", t))
+      ]
+    ]))
+    error_message = "timeouts create/update/delete must be a duration string such as \"30m\", \"1h\" or \"90s\"."
   }
 }

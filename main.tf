@@ -101,6 +101,18 @@ resource "aws_dynamodb_table" "dynamo_table" {
     }
   }
 
+  # Timeouts de operaciones (opcional): sin bloque si no se define ningún valor
+  dynamic "timeouts" {
+    for_each = each.value.timeouts == null ? [] : (
+      length([for t in [each.value.timeouts.create, each.value.timeouts.update, each.value.timeouts.delete] : t if t != null]) == 0 ? [] : [each.value.timeouts]
+    )
+    content {
+      create = timeouts.value.create
+      update = timeouts.value.update
+      delete = timeouts.value.delete
+    }
+  }
+
   # Etiquetas (PC-IAC-004)
   tags = merge(
     {

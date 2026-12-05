@@ -7,6 +7,30 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.2.0] - Propuesto
+
+### Added
+
+#### Timeouts opcionales de la tabla
+
+Nuevo atributo opcional `timeouts` (`create`, `update`, `delete`) en `dynamo_config`, que se traduce en el bloque `timeouts` de `aws_dynamodb_table`. Útil para tablas con muchos GSI, cuya creación o actualización puede superar los timeouts por defecto del provider.
+
+- Valores en formato de duración de Go (`"60m"`, `"1h30m"`); se validan en tiempo de plan
+- Sin `timeouts` (o con todos sus valores en `null`) no se genera el bloque
+
+#### Formato
+
+Se aplicó `terraform fmt` a `variables.tf`: realinea 7 comentarios de `lambda_triggers` (solo espacios, sin cambios de código). El repo pasa `terraform fmt -check -recursive`.
+
+#### Tests
+
+Nueva carpeta `tests/` con `terraform test` y `mock_provider` (sin credenciales de AWS): `backcompat.tftest.hcl` (claves de `for_each`, nombres físicos, `key_schema` en orden, LSI, stream, TTL, PITR, SSE y autoscaling sin usar lo nuevo) y `timeouts.tftest.hcl`.
+
+### Compatibilidad
+- Sin cambios para consumidores existentes: `timeouts` es opcional con default `null` y no se genera bloque, por lo que el plan, las claves de `for_each`, los nombres físicos y el `key_schema` de los GSI son los mismos que en 2.1.1
+- No se modifican `required_version` ni la versión mínima del provider
+- Sin breaking changes
+
 ## [2.1.1] - 2026-08-13
 
 ### Added

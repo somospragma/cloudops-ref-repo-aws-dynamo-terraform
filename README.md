@@ -595,6 +595,28 @@ output "catalog_policy_revision" {
 - Útil para acceso cross-account sin necesidad de roles IAM intermedios
 - Soporta conditions, deny statements y restricciones por IP/VPC
 
+### Ejemplo con Timeouts (tablas con muchos GSI)
+
+Crear o modificar una tabla con muchos GSI puede tardar más que los timeouts por defecto del provider. El campo `timeouts` es opcional y se traduce en el bloque `timeouts` de `aws_dynamodb_table`:
+
+```hcl
+dynamo_config = {
+  "orders" = {
+    # ... configuración base
+    timeouts = {
+      create = "60m"
+      update = "90m"
+      delete = "45m"
+    }
+  }
+}
+```
+
+**Notas sobre Timeouts:**
+- Opcional (`null` por defecto): sin `timeouts`, o con todos sus valores en `null`, no se genera el bloque y el plan es idéntico al de versiones anteriores
+- Cada valor (`create`, `update`, `delete`) es opcional; los no definidos usan el default del provider
+- Formato `<número><unidad>` con unidades `ns`, `us`, `ms`, `s`, `m`, `h` (`"30m"`, `"1h30m"`, `"90s"`); otro formato falla en la validación
+
 ## Requirements
 
 | Name | Version |
@@ -743,6 +765,13 @@ dynamo_config = {
 
     # Resource-based Policy (opcional)
     resource_policy = optional(string, null)  # JSON de la policy para acceso cross-account
+
+    # Timeouts de operaciones sobre la tabla (opcional, sin bloque por defecto)
+    timeouts = optional(object({
+      create = optional(string)  # Ej.: "60m"
+      update = optional(string)
+      delete = optional(string)
+    }))
 
     # Etiquetas adicionales (opcional)
     additional_tags = optional(map(string), {})
